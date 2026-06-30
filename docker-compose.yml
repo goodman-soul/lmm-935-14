@@ -1,0 +1,70 @@
+services:
+  # PHP 应用
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: netdisk_app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - ./uploads:/var/www/html/uploads
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=netdisk
+      - DB_USER=netdisk_user
+      - DB_PASSWORD=netdisk_pass
+      - ONLYOFFICE_URL=http://localhost:8081
+    depends_on:
+      - mysql
+    networks:
+      - netdisk_network
+
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: netdisk_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: netdisk
+      MYSQL_USER: netdisk_user
+      MYSQL_PASSWORD: netdisk_pass
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - netdisk_network
+
+  # OnlyOffice Document Server
+  onlyoffice:
+    image: onlyoffice/documentserver:7.2
+    container_name: netdisk_onlyoffice
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      - JWT_ENABLED=false
+      - ALLOW_PRIVATE_IP_ADDRESS=true
+      - ALLOW_META_IP_ADDRESS=true
+    volumes:
+      - onlyoffice_data:/var/www/onlyoffice/Data
+    networks:
+      - netdisk_network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    stdin_open: true
+    tty: true
+
+networks:
+  netdisk_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  onlyoffice_data:
+  onlyoffice_logs:
